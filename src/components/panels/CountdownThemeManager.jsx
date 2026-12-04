@@ -22,6 +22,11 @@ const COUNTDOWN_THEMES = [
   { id: 'rays',          label: 'Rays',            timerStyle: 'rays',       bgColor: '#0c0804', accentColor: '#fff3dc', bgImageUrl: './backgrounds/bg-countdown5.jpg', bgOverlayOpacity: 0.35 },
   { id: 'waves',         label: 'Waves',           timerStyle: 'waves',      bgColor: '#02070c', accentColor: '#cfeff0', bgImageUrl: './backgrounds/bg-countdown6.jpg', bgOverlayOpacity: 0 },
   { id: 'mist',          label: 'Mist',            timerStyle: 'ticks',      bgColor: '#2a3340', accentColor: '#e6edf5', bgImageUrl: './backgrounds/bg-countdown7.jpg', bgOverlayOpacity: 0.3 },
+  { id: 'cross-neon',    label: 'Cross',           timerStyle: 'neon',       bgColor: '#12041a', accentColor: '#fff0fa', bgImageUrl: './backgrounds/pink_cross_bg.jpg', bgOverlayOpacity: 0 },
+  { id: 'glass-lights',  label: 'Glass',           timerStyle: 'glass',      bgColor: '#05030f', accentColor: '#ffffff', bgImageUrl: './backgrounds/different_lights_bg.jpg', bgOverlayOpacity: 0.15 },
+  { id: 'horizon-arc',   label: 'Horizon Arc',     timerStyle: 'arc',        bgColor: '#0a0820', accentColor: '#ffffff', bgImageUrl: './backgrounds/galaxy_sky_bg.jpg', bgOverlayOpacity: 0.3 },
+  { id: 'echo-liquid',   label: 'Echo',            timerStyle: 'liquid',     bgColor: '#2a0a3a', accentColor: '#ffffff', bgImageUrl: './backgrounds/different_water_bg.jpg', bgOverlayOpacity: 0.25 },
+  { id: 'stardust',      label: 'Stardust',        timerStyle: 'stardust',   bgColor: '#030818', accentColor: '#e8f1ff', bgImageUrl: './backgrounds/sky_blue_stars_bg.jpg', bgOverlayOpacity: 0 },
 ]
 
 const CUSTOM_KEY = 'sanctuary-countdown-themes'

@@ -118,6 +118,52 @@ export const SMART_MEDIA_PRESETS = [
     textColor: '#ffffff', overlayOpacity: 0, fontId: 'montserrat',
   },
 
+  {
+    id: 'pink-cross',
+    label: 'Pink Cross',
+    type: 'image',
+    preview: './backgrounds/pink_cross_bg.jpg',
+    bgColor: '#12041a', bgGradient: null,
+    bgImageUrl: './backgrounds/pink_cross_bg.jpg',
+    textColor: '#ffffff', overlayOpacity: 0, fontId: 'montserrat',
+  },
+  {
+    id: 'light-streaks',
+    label: 'Light Streaks',
+    type: 'image',
+    preview: './backgrounds/different_lights_bg.jpg',
+    bgColor: '#05030f', bgGradient: null,
+    bgImageUrl: './backgrounds/different_lights_bg.jpg',
+    textColor: '#ffffff', overlayOpacity: 0, fontId: 'montserrat',
+  },
+  {
+    id: 'galaxy-sky',
+    label: 'Galaxy Sky',
+    type: 'image',
+    preview: './backgrounds/galaxy_sky_bg.jpg',
+    bgColor: '#0a0820', bgGradient: null,
+    bgImageUrl: './backgrounds/galaxy_sky_bg.jpg',
+    textColor: '#ffffff', overlayOpacity: 0, fontId: 'montserrat',
+  },
+  {
+    id: 'liquid-dusk',
+    label: 'Liquid Dusk',
+    type: 'image',
+    preview: './backgrounds/different_water_bg.jpg',
+    bgColor: '#2a0a3a', bgGradient: null,
+    bgImageUrl: './backgrounds/different_water_bg.jpg',
+    textColor: '#ffffff', overlayOpacity: 0, fontId: 'montserrat',
+  },
+  {
+    id: 'blue-stars',
+    label: 'Blue Stars',
+    type: 'image',
+    preview: './backgrounds/sky_blue_stars_bg.jpg',
+    bgColor: '#030818', bgGradient: null,
+    bgImageUrl: './backgrounds/sky_blue_stars_bg.jpg',
+    textColor: '#ffffff', overlayOpacity: 0, fontId: 'montserrat',
+  },
+
   // ── New church image backgrounds ─────────────────────────────────────────
   {
     id: 'empty-tomb',

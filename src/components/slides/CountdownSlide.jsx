@@ -468,6 +468,187 @@ export function CountdownRenderer({ slide, timeStr, isExpired }) {
     )
   }
 
+  // ── Neon style ─────────────────────────────────────────────────────────────
+  // Neon-tube numerals set inside the dark crossbar of the cross artwork; the glow builds as time runs down.
+  if (style === 'neon') {
+    return (
+      <div style={baseStyle}>
+        <CountdownKeyframes />
+        {overlay}
+        <div style={{
+          position: 'absolute', inset: 0, zIndex: 1, mixBlendMode: 'screen',
+          opacity: (1 - frac) * 0.55, transition: 'opacity 1s linear',
+        }}>
+          <div style={{
+            width: '100%', height: '100%',
+            background: 'radial-gradient(closest-side at 50% 43%, rgba(255,80,200,0.38), transparent 70%)',
+            animation: 'cdBreathe 8s ease-in-out infinite',
+          }} />
+        </div>
+        <div style={{ position: 'absolute', left: '50%', top: '43.5%', transform: 'translate(-50%, -50%)', zIndex: 2, whiteSpace: 'nowrap' }}>
+          <div style={{
+            fontSize: '14cqh', fontWeight: 200, color: isExpired ? '#cc4444' : '#fff0fa', fontFamily: thin,
+            letterSpacing: '0.08em', fontVariantNumeric: 'tabular-nums', lineHeight: 1,
+            textShadow: '0 0 0.5cqh #ffc2ee, 0 0 1.6cqh #ff5fd0, 0 0 3.8cqh rgba(255,60,190,0.65)',
+          }}>
+            {isExpired ? '—' : timeStr}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Glass style ────────────────────────────────────────────────────────────
+  // Numerals on a frosted-glass panel that calms a busy background; a glowing line shrinks beneath them.
+  if (style === 'glass') {
+    return (
+      <div style={{ ...baseStyle, background: bgColor }}>
+        <CountdownKeyframes />
+        <DriftingBackground url={bgImageUrl} seconds={80} />
+        {overlay}
+        <div style={{
+          position: 'relative', zIndex: 2, padding: '5cqh 11cqh 4.5cqh', borderRadius: '3.2cqh',
+          background: 'rgba(40,28,100,0.22)',
+          backdropFilter: 'blur(18px) saturate(1.3)', WebkitBackdropFilter: 'blur(18px) saturate(1.3)',
+          border: '1px solid rgba(255,255,255,0.3)',
+          boxShadow: '0 2cqh 7cqh rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.25)',
+          textAlign: 'center',
+        }}>
+          <div style={{
+            fontSize: '22cqh', fontWeight: 200, fontFamily: thin, lineHeight: 1,
+            letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums',
+            backgroundImage: isExpired ? 'none' : 'linear-gradient(180deg, #ffffff 25%, #cfd9ff 100%)',
+            WebkitBackgroundClip: 'text', backgroundClip: 'text',
+            color: isExpired ? '#cc4444' : 'transparent', WebkitTextFillColor: isExpired ? '#cc4444' : 'transparent',
+            filter: 'drop-shadow(0 0.4cqh 1.6cqh rgba(0,0,0,0.5))',
+          }}>
+            {isExpired ? '—' : timeStr}
+          </div>
+          <div style={{ margin: '4cqh auto 0', width: '70%', height: '0.28cqh', background: 'rgba(255,255,255,0.18)' }}>
+            <div style={{
+              width: `${frac * 100}%`, height: '100%', margin: '0 auto',
+              background: 'linear-gradient(90deg, #ff4fd8, #6c8cff)',
+              boxShadow: '0 0 1.4cqh rgba(255,90,220,0.8)', transition: 'width 1s linear',
+            }} />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Arc style ──────────────────────────────────────────────────────────────
+  // Sunset-gradient serif numerals under a thin arc; a star travels along it from one horizon to the other.
+  if (style === 'arc') {
+    const t = 1 - frac
+    const [x0, y0, x1, y1, x2, y2] = [12, 64, 80, -6, 148, 64]
+    const sx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * x1 + t * t * x2
+    const sy = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * y1 + t * t * y2
+    return (
+      <div style={{ ...baseStyle, background: bgColor }}>
+        <CountdownKeyframes />
+        <DriftingBackground url={bgImageUrl} seconds={110} />
+        {overlay}
+        <svg
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1 }}
+          viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet"
+        >
+          <path d={`M ${x0} ${y0} Q ${x1} ${y1} ${x2} ${y2}`} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="0.25" />
+          <circle cx={sx} cy={sy} r="2.6" fill="rgba(255,235,200,0.18)" />
+          <circle cx={sx} cy={sy} r="0.9" fill="#fff6e0" style={{ filter: 'drop-shadow(0 0 0.8px #ffd9a0)' }} />
+        </svg>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: '44%', textAlign: 'center', zIndex: 2 }}>
+          <div style={{
+            display: 'inline-block', fontSize: '22cqh', fontWeight: 300, lineHeight: 1,
+            fontFamily: "'Cormorant Garamond', Georgia, serif",
+            letterSpacing: '0.04em', fontVariantNumeric: 'lining-nums tabular-nums',
+            backgroundImage: isExpired ? 'none' : 'linear-gradient(180deg, #ffffff 15%, #ffd7b0 60%, #ff9dc2 100%)',
+            WebkitBackgroundClip: 'text', backgroundClip: 'text',
+            color: isExpired ? '#cc4444' : 'transparent', WebkitTextFillColor: isExpired ? '#cc4444' : 'transparent',
+            filter: 'drop-shadow(0 0.5cqh 2cqh rgba(10,0,30,0.7))',
+          }}>
+            {isExpired ? '—' : timeStr}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Echo style ─────────────────────────────────────────────────────────────
+  // Liquid-gradient numerals over a huge, soft ghost copy of themselves.
+  if (style === 'liquid') {
+    const shown = isExpired ? '—' : timeStr
+    return (
+      <div style={{ ...baseStyle, background: bgColor }}>
+        <CountdownKeyframes />
+        <DriftingBackground url={bgImageUrl} seconds={70} />
+        {overlay}
+        <div aria-hidden style={{
+          position: 'absolute', inset: 0, zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: '62cqh', fontWeight: 100, fontFamily: thin, lineHeight: 1, whiteSpace: 'nowrap',
+          letterSpacing: '0.02em', fontVariantNumeric: 'tabular-nums',
+          color: 'rgba(255,255,255,0.5)', mixBlendMode: 'overlay', filter: 'blur(0.6cqh)',
+        }}>{shown}</div>
+        <div style={{ position: 'relative', zIndex: 2, textAlign: 'center' }}>
+          <div style={{
+            display: 'inline-block', fontSize: '24cqh', fontWeight: 200, fontFamily: thin, lineHeight: 1,
+            letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums',
+            backgroundImage: isExpired ? 'none' : 'linear-gradient(180deg, #ffffff 20%, #ffd0ec 100%)',
+            WebkitBackgroundClip: 'text', backgroundClip: 'text',
+            color: isExpired ? '#cc4444' : 'transparent', WebkitTextFillColor: isExpired ? '#cc4444' : 'transparent',
+            filter: 'drop-shadow(0 0.5cqh 2.2cqh rgba(40,0,60,0.6))',
+          }}>
+            {shown}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Stardust style ─────────────────────────────────────────────────────────
+  // Hairline numerals whose colon is a pair of twinkling stars, over a few drifting stars.
+  if (style === 'stardust') {
+    const stars = Array.from({ length: 22 }, (_, i) => ({
+      x: (i * 61.803) % 100,
+      y: (i * 38.197 + ((i * i) % 7) * 9) % 100,
+      size: 0.26 + (i % 4) * 0.1,
+      delay: (i * 0.41) % 6,
+      duration: 4 + (i % 5),
+    }))
+    const sparkle = (delay) => (
+      <svg viewBox="0 0 10 10" style={{ width: '0.34em', height: '0.34em', animation: `cdTwinkle 3.2s ease-in-out ${delay}s infinite` }}>
+        <path d="M5 0 L6 4 L10 5 L6 6 L5 10 L4 6 L0 5 L4 4 Z" fill="#eef5ff" />
+      </svg>
+    )
+    return (
+      <div style={{ ...baseStyle, background: bgColor }}>
+        <CountdownKeyframes />
+        <DriftingBackground url={bgImageUrl} seconds={120} />
+        {overlay}
+        {stars.map((st, i) => (
+          <div key={i} style={{
+            position: 'absolute', left: `${st.x}%`, top: `${st.y}%`, zIndex: 1,
+            width: `${st.size}cqh`, height: `${st.size}cqh`, borderRadius: '50%', background: '#ffffff',
+            animation: `cdTwinkle ${st.duration}s ease-in-out ${st.delay}s infinite`,
+          }} />
+        ))}
+        <div style={{
+          position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: '21cqh', fontWeight: 100, color: isExpired ? '#cc4444' : '#e8f1ff', fontFamily: thin,
+          letterSpacing: '0.1em', fontVariantNumeric: 'tabular-nums', lineHeight: 1,
+          textShadow: '0 0 2cqh rgba(120,170,255,0.55), 0 0 0.6cqh rgba(255,255,255,0.35)',
+        }}>
+          {isExpired
+            ? '—'
+            : timeStr.split('').map((ch, i) =>
+                ch === ':'
+                  ? <span key={i} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '0.22em', margin: '0 0.08em' }}>{sparkle(0)}{sparkle(1.6)}</span>
+                  : <span key={i}>{ch}</span>
+              )}
+        </div>
+      </div>
+    )
+  }
+
   // ── Ring style ─────────────────────────────────────────────────────────────
   // Thin progress ring with a marker that travels clockwise from 9 o'clock as time elapses.
   if (style === 'ring') {
