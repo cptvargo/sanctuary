@@ -7,6 +7,10 @@ const CD_KEYFRAMES = `
 @keyframes cdTwinkle { 0%,100% { opacity: 0.12; } 50% { opacity: 0.85; } }
 @keyframes cdBreathe { 0%,100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
 @keyframes cdSway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes cdRipple { 0% { transform: translate(-50%,-50%) scale(0.2); opacity: 0; } 15% { opacity: 0.75; } 100% { transform: translate(-50%,-50%) scale(1.6); opacity: 0; } }
+@keyframes cdSheen { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@keyframes cdRise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 0.85; } 100% { transform: translateY(-55cqh); opacity: 0; } }
+@keyframes cdTileIn { from { opacity: 0.25; transform: translateY(-0.8cqh); } to { opacity: 1; transform: translateY(0); } }
 `
 
 function CountdownKeyframes() {
@@ -644,6 +648,195 @@ export function CountdownRenderer({ slide, timeStr, isExpired }) {
                   ? <span key={i} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '0.22em', margin: '0 0.08em' }}>{sparkle(0)}{sparkle(1.6)}</span>
                   : <span key={i}>{ch}</span>
               )}
+        </div>
+      </div>
+    )
+  }
+
+  // ── Summit style ───────────────────────────────────────────────────────────
+  // Heavy stacked minutes over seconds on the right, beside a vertical bar that climbs to the top.
+  if (style === 'summit') {
+    const elapsed = 1 - frac
+    return (
+      <div style={{ ...baseStyle, background: bgColor }}>
+        <CountdownKeyframes />
+        <DriftingBackground url={bgImageUrl} seconds={90} />
+        {overlay}
+        <div style={{
+          position: 'absolute', right: '9%', top: '50%', transform: 'translateY(-50%)', zIndex: 2,
+          display: 'flex', alignItems: 'center', gap: '5cqh',
+        }}>
+          <div style={{ position: 'relative', width: '0.3cqh', height: '44cqh', background: 'rgba(255,255,255,0.2)' }}>
+            <div style={{
+              position: 'absolute', left: 0, right: 0, bottom: 0, height: `${elapsed * 100}%`,
+              background: textColor, transition: 'height 1s linear',
+            }} />
+            <div style={{
+              position: 'absolute', left: '50%', bottom: `${elapsed * 100}%`, width: '1.2cqh', height: '1.2cqh',
+              borderRadius: '50%', background: textColor, transform: 'translate(-50%, 50%)',
+              boxShadow: '0 0 1.6cqh rgba(170,190,255,0.8)', transition: 'bottom 1s linear',
+            }} />
+          </div>
+          <div style={{
+            fontFamily: thin, fontWeight: 800, color: textColor, lineHeight: 0.92, letterSpacing: '-0.02em',
+            fontVariantNumeric: 'tabular-nums', textShadow: '0 0.6cqh 3cqh rgba(5,10,40,0.6)',
+          }}>
+            {isExpired ? <div style={{ fontSize: '20cqh' }}>—</div> : (
+              <>
+                <div style={{ fontSize: '20cqh' }}>{minPart.padStart(2, '0')}</div>
+                <div style={{ fontSize: '20cqh', opacity: 0.55 }}>{secPart}</div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Tiles style ────────────────────────────────────────────────────────────
+  // Split-flap tiles, one per digit, that settle into place each time a digit changes.
+  if (style === 'tiles') {
+    return (
+      <div style={{ ...baseStyle, background: bgColor }}>
+        <CountdownKeyframes />
+        <DriftingBackground url={bgImageUrl} seconds={80} />
+        {overlay}
+        <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: '1.6cqh' }}>
+          {isExpired ? (
+            <div style={{ fontSize: '19cqh', fontWeight: 400, fontFamily: thin, color: '#cc4444', lineHeight: 1 }}>—</div>
+          ) : timeStr.split('').map((ch, i) =>
+            ch === ':' ? (
+              <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '4cqh', margin: '0 0.6cqh' }}>
+                {[0, 1].map((d) => (
+                  <div key={d} style={{ width: '1.6cqh', height: '1.6cqh', borderRadius: '50%', background: accentColor, boxShadow: `0 0 1.2cqh ${accentColor}99` }} />
+                ))}
+              </div>
+            ) : (
+              <div key={`${i}-${ch}`} style={{
+                position: 'relative', width: '18cqh', height: '26cqh', borderRadius: '1.8cqh',
+                background: 'linear-gradient(180deg, #16284f 0%, #12224a 50%, #0b1736 50%, #0a1430 100%)',
+                border: `1px solid ${accentColor}59`,
+                boxShadow: '0 1.4cqh 3.5cqh rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                animation: 'cdTileIn 0.45s ease-out',
+              }}>
+                <span style={{
+                  fontSize: '19cqh', fontWeight: 400, fontFamily: thin, lineHeight: 1,
+                  color: accentColor, fontVariantNumeric: 'tabular-nums',
+                }}>{ch}</span>
+                <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: '0.25cqh', background: 'rgba(0,0,0,0.6)' }} />
+              </div>
+            )
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // ── Heavens style ──────────────────────────────────────────────────────────
+  // Italic serif numerals in the starry sky, with golden dust slowly rising out of the clouds.
+  if (style === 'heavens') {
+    const motes = Array.from({ length: 26 }, (_, i) => ({
+      x: (i * 37.9 + 7) % 100,
+      y: 70 + ((i * 13) % 30),
+      size: 0.25 + (i % 4) * 0.12,
+      delay: (i * 1.7) % 20,
+      duration: 16 + (i % 6) * 2,
+    }))
+    return (
+      <div style={{ ...baseStyle, background: bgColor }}>
+        <CountdownKeyframes />
+        <DriftingBackground url={bgImageUrl} seconds={110} />
+        {overlay}
+        {motes.map((m, i) => (
+          <div key={i} style={{
+            position: 'absolute', left: `${m.x}%`, top: `${m.y}%`, zIndex: 1,
+            width: `${m.size}cqh`, height: `${m.size}cqh`, borderRadius: '50%',
+            background: 'radial-gradient(circle, #ffe2a8 0%, rgba(255,200,120,0) 70%)',
+            animation: `cdRise ${m.duration}s linear ${m.delay}s infinite`, opacity: 0,
+          }} />
+        ))}
+        <div style={{ position: 'absolute', left: 0, right: 0, top: '30%', textAlign: 'center', zIndex: 2 }}>
+          <div style={{
+            fontSize: '26cqh', fontWeight: 300, fontStyle: 'italic', lineHeight: 1,
+            fontFamily: "'Cormorant Garamond', Georgia, serif", color: textColor,
+            letterSpacing: '0.02em', fontVariantNumeric: 'lining-nums tabular-nums',
+            textShadow: '0 0 3cqh rgba(255,190,110,0.45), 0 0.4cqh 1.6cqh rgba(0,0,20,0.6)',
+          }}>
+            {isExpired ? '—' : timeStr}
+          </div>
+          {message && (
+            <div style={{
+              fontSize: '2.2cqh', color: `${accentColor}b3`, fontFamily: thin, fontWeight: 400,
+              letterSpacing: '0.45em', textTransform: 'uppercase', marginTop: '2.5cqh',
+              textShadow: '0 1px 10px rgba(0,0,20,0.7)',
+            }}>{message}</div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // ── Gilded style ───────────────────────────────────────────────────────────
+  // Gold-foil Roman numerals between two gold rules, with a slow sheen of light passing across.
+  if (style === 'gilded') {
+    const rule = (dir) => (
+      <div style={{ width: '14cqh', height: '0.26cqh', background: `linear-gradient(${dir}, rgba(217,169,74,0), #e6bf68)` }} />
+    )
+    return (
+      <div style={{ ...baseStyle, background: bgColor }}>
+        <CountdownKeyframes />
+        <DriftingBackground url={bgImageUrl} seconds={100} />
+        {overlay}
+        <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          {message && (
+            <div style={{
+              fontSize: '2.2cqh', color: '#e6bf68cc', fontFamily: "'Cinzel', Georgia, serif", fontWeight: 400,
+              letterSpacing: '0.5em', textTransform: 'uppercase', marginBottom: '3cqh', paddingLeft: '0.5em',
+            }}>{message}</div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4cqh' }}>
+            {rule('90deg')}
+            <div style={{
+              fontSize: '22cqh', fontWeight: 500, fontFamily: "'Cinzel', Georgia, serif", lineHeight: 1,
+              letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums',
+              backgroundImage: isExpired ? 'none' : 'linear-gradient(110deg, #9c7a34 0%, #f0cf7a 20%, #fff4c9 28%, #d9a94a 40%, #8a6a2a 55%, #f3d488 75%, #9c7a34 100%)',
+              backgroundSize: '250% 100%', animation: isExpired ? 'none' : 'cdSheen 7s linear infinite',
+              WebkitBackgroundClip: 'text', backgroundClip: 'text',
+              color: isExpired ? '#cc4444' : 'transparent', WebkitTextFillColor: isExpired ? '#cc4444' : 'transparent',
+              filter: 'drop-shadow(0 0.5cqh 1.8cqh rgba(0,0,0,0.7))',
+            }}>
+              {isExpired ? '—' : timeStr}
+            </div>
+            {rule('270deg')}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Ripple style ───────────────────────────────────────────────────────────
+  // Numerals over golden rings that slowly spread out across the water, like a drop landing.
+  if (style === 'ripple') {
+    return (
+      <div style={{ ...baseStyle, background: bgColor }}>
+        <CountdownKeyframes />
+        <DriftingBackground url={bgImageUrl} seconds={90} />
+        {overlay}
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{
+            position: 'absolute', left: '50%', top: '52%', zIndex: 1,
+            width: '110cqh', height: '40cqh', borderRadius: '50%',
+            border: '0.22cqh solid rgba(255,214,140,0.55)', opacity: 0,
+            animation: `cdRipple 9s ease-out ${i * 3}s infinite`,
+          }} />
+        ))}
+        <div style={{
+          position: 'relative', zIndex: 2, fontSize: '22cqh', fontWeight: 200, fontFamily: thin, lineHeight: 1,
+          color: textColor, letterSpacing: '0.05em', fontVariantNumeric: 'tabular-nums',
+          textShadow: '0 0 3cqh rgba(255,200,120,0.35), 0 0.4cqh 1.6cqh rgba(0,10,30,0.6)',
+        }}>
+          {isExpired ? '—' : timeStr}
         </div>
       </div>
     )

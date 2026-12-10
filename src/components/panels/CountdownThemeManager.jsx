@@ -27,6 +27,11 @@ const COUNTDOWN_THEMES = [
   { id: 'horizon-arc',   label: 'Horizon Arc',     timerStyle: 'arc',        bgColor: '#0a0820', accentColor: '#ffffff', bgImageUrl: './backgrounds/galaxy_sky_bg.jpg', bgOverlayOpacity: 0.3 },
   { id: 'echo-liquid',   label: 'Echo',            timerStyle: 'liquid',     bgColor: '#2a0a3a', accentColor: '#ffffff', bgImageUrl: './backgrounds/different_water_bg.jpg', bgOverlayOpacity: 0.25 },
   { id: 'stardust',      label: 'Stardust',        timerStyle: 'stardust',   bgColor: '#030818', accentColor: '#e8f1ff', bgImageUrl: './backgrounds/sky_blue_stars_bg.jpg', bgOverlayOpacity: 0 },
+  { id: 'summit',        label: 'Summit',          timerStyle: 'summit',     bgColor: '#0a1030', accentColor: '#ffffff', bgImageUrl: './backgrounds/blue_mountains_bg.jpg', bgOverlayOpacity: 0.1 },
+  { id: 'tiles',         label: 'Tiles',           timerStyle: 'tiles',      bgColor: '#06102a', accentColor: '#f4cf6e', bgImageUrl: './backgrounds/blue_yellow_morph_bg.jpg', bgOverlayOpacity: 0.2 },
+  { id: 'heavens',       label: 'Heavens',         timerStyle: 'heavens',    bgColor: '#0a1028', accentColor: '#fff3df', bgImageUrl: './backgrounds/dusty_night_sky_bg.jpg', bgOverlayOpacity: 0 },
+  { id: 'gilded',        label: 'Gilded',          timerStyle: 'gilded',     bgColor: '#0b0b0d', accentColor: '#e6bf68', bgImageUrl: './backgrounds/mystery_bg.jpg', bgOverlayOpacity: 0 },
+  { id: 'ripple',        label: 'Ripple',          timerStyle: 'ripple',     bgColor: '#04182a', accentColor: '#e6f4ff', bgImageUrl: './backgrounds/water_bg.jpg', bgOverlayOpacity: 0.15 },
 ]
 
 const CUSTOM_KEY = 'sanctuary-countdown-themes'
