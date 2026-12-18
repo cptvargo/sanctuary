@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import ProjectorView from "./components/ProjectorView.jsx";
+import "./assets/fonts/fonts.css";
 import "./styles/global.css";
 import { syncPrefsToLocalStorage } from "./utils/persistentStorage";
 

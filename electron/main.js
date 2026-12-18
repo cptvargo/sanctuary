@@ -2,7 +2,6 @@ const { app, BrowserWindow, ipcMain, dialog, screen } = require('electron')
 const { autoUpdater } = require('electron-updater')
 const path = require('path')
 const fs = require('fs')
-const https = require('https')
 const http = require('http')
 const os = require('os')
 
@@ -15,7 +14,7 @@ let lastProjectorDisplayId = null
 // ─── Paths ────────────────────────────────────────────────────────────────────
 
 // Lock userData to 'declare' folder regardless of productName changes
-app.setPath('userData', path.join(app.getPath('appData'), 'declare'))
+app.setPath('userData', process.env.DECLARE_USER_DATA || path.join(app.getPath('appData'), 'declare'))
 
 // User data dir for persisted service file
 const USER_DATA = app.getPath('userData')
@@ -74,79 +73,196 @@ function setupAutoUpdater() {
   }, 30 * 60 * 1000)
 }
 
-// ─── GitHub service sync ──────────────────────────────────────────────────────
+// ─── Cloud sync: worship song list + song library (GitHub Gist) ───────────────
+// Only the song list and the song library ever leave this computer. All network code lives in
+// gistApi.js; the decisions about what to save or load live in the renderer (src/utils/setlistSync.js).
 
-// Save service JSON to a GitHub Gist (identified by gist ID stored in config)
-function githubRequest(method, endpoint, token, body) {
-  return new Promise((resolve, reject) => {
-    const data = body ? JSON.stringify(body) : null
-    const options = {
-      hostname: 'api.github.com',
-      path: endpoint,
-      method,
-      headers: {
-        'User-Agent': 'Declare-App',
-        'Authorization': `token ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/vnd.github.v3+json',
-        ...(data ? { 'Content-Length': Buffer.byteLength(data) } : {}),
-      },
-    }
+const gistApi = require('./gistApi')
 
-    const req = https.request(options, (res) => {
-      let raw = ''
-      res.on('data', chunk => raw += chunk)
-      res.on('end', () => {
-        try { resolve({ status: res.statusCode, body: JSON.parse(raw) }) }
-        catch (_) { resolve({ status: res.statusCode, body: raw }) }
-      })
-    })
-
-    req.on('error', reject)
-    if (data) req.write(data)
-    req.end()
-  })
-}
-
-async function pushServiceToGist(serviceData, config) {
-  const { githubToken, gistId } = config
-  if (!githubToken) throw new Error('No GitHub token configured')
-
-  const content = JSON.stringify(serviceData, null, 2)
-
-  if (gistId) {
-    // Update existing gist
-    const res = await githubRequest('PATCH', `/gists/${gistId}`, githubToken, {
-      files: { 'sanctuary-service.json': { content } }
-    })
-    if (res.status !== 200) throw new Error(`Gist update failed: ${res.status}`)
-    return gistId
-  } else {
-    // Create new gist
-    const res = await githubRequest('POST', '/gists', githubToken, {
-      description: 'Declare Church Service Data',
-      public: false,
-      files: { 'sanctuary-service.json': { content } }
-    })
-    if (res.status !== 201) throw new Error(`Gist create failed: ${res.status}`)
-    const newId = res.body.id
-    // Save gist ID to config
-    const newConfig = { ...config, gistId: newId }
-    saveConfig(newConfig)
-    return newId
+async function withGist(fn) {
+  try {
+    return { ok: true, ...(await fn()) }
+  } catch (e) {
+    return { ok: false, code: e.code || 'error', message: e.message || 'Something went wrong' }
   }
 }
 
-async function pullServiceFromGist(config) {
-  const { githubToken, gistId } = config
-  if (!githubToken || !gistId) return null
+function requireToken() {
+  const { githubToken } = loadConfig()
+  if (!githubToken) throw new gistApi.GistError('no-token', 'Add your GitHub token to start syncing.')
+  return githubToken
+}
 
-  const res = await githubRequest('GET', `/gists/${gistId}`, githubToken)
-  if (res.status !== 200) throw new Error(`Gist fetch failed: ${res.status}`)
+// The setlist Gist id is remembered once found, so a second computer only needs the token.
+async function resolveGistId(token) {
+  const cfg = loadConfig()
+  if (cfg.setlistGistId) return cfg.setlistGistId
+  const found = await gistApi.findGist(token)
+  if (found) saveConfig({ ...loadConfig(), setlistGistId: found })
+  return found
+}
 
-  const fileContent = res.body.files?.['sanctuary-service.json']?.content
-  if (!fileContent) return null
-  return JSON.parse(fileContent)
+ipcMain.handle('setlist:fetch', (event, { etag } = {}) => withGist(async () => {
+  const token = requireToken()
+  const gistId = await resolveGistId(token)
+  if (!gistId) return { status: 'empty' }
+  try {
+    return await gistApi.fetchState({ token, gistId, etag })
+  } catch (err) {
+    if (err.code !== 'notfound') throw err
+    // The remembered Gist is gone. Make sure it is not a token problem before forgetting it.
+    await gistApi.checkToken(token)
+    const again = await gistApi.findGist(token)
+    if (again && again !== gistId) {
+      saveConfig({ ...loadConfig(), setlistGistId: again })
+      return await gistApi.fetchState({ token, gistId: again })
+    }
+    saveConfig({ ...loadConfig(), setlistGistId: '' })
+    return { status: 'empty' }
+  }
+}))
+
+ipcMain.handle('setlist:push', (event, { setlist, library, expectRev, force } = {}) => withGist(async () => {
+  const token = requireToken()
+  const gistId = await resolveGistId(token)
+  const result = await gistApi.pushState({ token, gistId: gistId || null, setlist, library, expectRev, force })
+  if (result.created) saveConfig({ ...loadConfig(), setlistGistId: result.gistId })
+  return result
+}))
+
+ipcMain.handle('setlist:check', () => withGist(async () => {
+  const token = requireToken()
+  const who = await gistApi.checkToken(token)
+  const gistId = await resolveGistId(token)
+  return { login: who.login, scopes: who.scopes, hasGist: Boolean(gistId) }
+}))
+
+// ── Safety backups ───────────────────────────────────────────────────────────
+// Before sync replaces anything on this computer, a copy is kept here so it can always be restored.
+const BACKUP_DIR = path.join(USER_DATA, 'setlist-backups')
+const BACKUP_NAME = /^[\w.-]+\.json$/
+const BACKUPS_KEPT = 25
+
+ipcMain.handle('setlist:backup', (event, { kind, payload } = {}) => {
+  try {
+    fs.mkdirSync(BACKUP_DIR, { recursive: true })
+    const safeKind = String(kind || 'songs').replace(/[^\w-]/g, '').slice(0, 20) || 'songs'
+    const name = `${new Date().toISOString().replace(/[:.]/g, '-')}-${safeKind}.json`
+    fs.writeFileSync(path.join(BACKUP_DIR, name), JSON.stringify(payload))
+    const all = fs.readdirSync(BACKUP_DIR).filter((n) => BACKUP_NAME.test(n)).sort()
+    for (const old of all.slice(0, Math.max(0, all.length - BACKUPS_KEPT))) {
+      try { fs.unlinkSync(path.join(BACKUP_DIR, old)) } catch (_) {}
+    }
+    return { ok: true, name }
+  } catch (e) {
+    return { ok: false, message: e.message }
+  }
+})
+
+ipcMain.handle('setlist:listBackups', () => {
+  try {
+    if (!fs.existsSync(BACKUP_DIR)) return { ok: true, backups: [] }
+    const backups = fs.readdirSync(BACKUP_DIR).filter((n) => BACKUP_NAME.test(n)).sort().reverse().map((name) => {
+      let songs = null
+      try { const p = JSON.parse(fs.readFileSync(path.join(BACKUP_DIR, name), 'utf8')); songs = Array.isArray(p) ? p.length : null } catch (_) {}
+      return { name, songs }
+    })
+    return { ok: true, backups }
+  } catch (e) {
+    return { ok: false, message: e.message }
+  }
+})
+
+ipcMain.handle('setlist:readBackup', (event, name) => {
+  try {
+    if (!BACKUP_NAME.test(String(name))) return { ok: false, message: 'bad name' }
+    return { ok: true, data: JSON.parse(fs.readFileSync(path.join(BACKUP_DIR, name), 'utf8')) }
+  } catch (e) {
+    return { ok: false, message: e.message }
+  }
+})
+
+// One-time copy of the whole saved service before sync ever changes it (kept, never overwritten).
+ipcMain.handle('setlist:backupServiceFile', () => {
+  try {
+    const dest = SERVICE_FILE + '.pre-sync.bak'
+    if (fs.existsSync(dest) || !fs.existsSync(SERVICE_FILE)) return { ok: true, skipped: true }
+    if (fs.statSync(SERVICE_FILE).size > 400 * 1024 * 1024) return { ok: true, skipped: true }
+    fs.copyFileSync(SERVICE_FILE, dest)
+    return { ok: true, skipped: false }
+  } catch (e) {
+    return { ok: false, message: e.message }
+  }
+})
+
+// ─── Splash screen ───────────────────────────────────────────────────────────
+// A small branded window shown instantly while the main window loads. Skipped in the automated test.
+
+const APP_ICON = path.join(__dirname, 'icon.png')
+const SPLASH_MIN_MS = 1800
+const SPLASH_FAILSAFE_MS = 15000
+let splashWin = null
+let splashShownAt = 0
+
+function createSplash() {
+  if (process.env.DECLARE_E2E === '1') return
+  try {
+    splashWin = new BrowserWindow({
+      width: 460,
+      height: 640,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      movable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      show: false,
+      center: true,
+      icon: APP_ICON,
+      webPreferences: { contextIsolation: true, nodeIntegration: false },
+    })
+    splashWin.once('ready-to-show', () => {
+      if (!splashWin || splashWin.isDestroyed()) return
+      splashShownAt = Date.now()
+      splashWin.show()
+    })
+    splashWin.on('closed', () => { splashWin = null })
+    const hasArt = fs.existsSync(path.join(__dirname, 'splash', 'splash-art.jpg'))
+    splashWin.loadFile(path.join(__dirname, 'splash', 'splash.html'), { query: { v: require('../package.json').version, art: hasArt ? '1' : '0' } })
+  } catch (_) {
+    splashWin = null
+  }
+}
+
+function closeSplash() {
+  const win = splashWin
+  if (!win || win.isDestroyed()) return
+  win.webContents.executeJavaScript("document.body.classList.add('out')").catch(() => {})
+  setTimeout(() => { if (!win.isDestroyed()) win.close() }, 260)
+}
+
+// Show the main window once it is ready and the splash has been up long enough to read.
+function revealMainWindow(win) {
+  let done = false
+  const startedAt = Date.now()
+  const reveal = () => {
+    if (done || !win || win.isDestroyed()) return
+    // If the main window is ready before the splash has appeared, wait for the splash (briefly)
+    // so it is always on screen for its minimum time instead of flashing or never showing.
+    if (splashWin && !splashShownAt && Date.now() - startedAt < 3000) {
+      setTimeout(reveal, 50)
+      return
+    }
+    done = true
+    const wait = splashWin ? Math.max(0, SPLASH_MIN_MS - (Date.now() - splashShownAt)) : 0
+    setTimeout(() => {
+      if (win.isDestroyed()) return
+      if (process.env.DECLARE_E2E !== '1') win.show()
+      closeSplash()
+    }, wait)
+  }
+  win.once('ready-to-show', reveal)
+  setTimeout(reveal, SPLASH_FAILSAFE_MS) // never leave the user without a window
 }
 
 // ─── Window creation ─────────────────────────────────────────────────────────
@@ -158,6 +274,8 @@ function createOperatorWindow() {
     minWidth: 1100,
     minHeight: 700,
     title: 'Declare',
+    icon: APP_ICON,
+    show: false,
     backgroundColor: '#111318',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -165,6 +283,8 @@ function createOperatorWindow() {
       nodeIntegration: false,
     },
   })
+
+  revealMainWindow(operatorWin)
 
   if (isDev) {
     operatorWin.loadURL('http://localhost:5175')
@@ -207,6 +327,7 @@ function createProjectorWindow(preferredDisplayId = null) {
     alwaysOnTop: !isDev,
     backgroundColor: '#000000',
     title: 'Declare — Projector',
+    icon: APP_ICON,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -658,33 +779,6 @@ ipcMain.handle('service:loadRotationImages', async () => {
   }
 })
 
-// Push service to GitHub Gist
-ipcMain.handle('service:push', async (event, serviceData) => {
-  try {
-    const config = loadConfig()
-    const gistId = await pushServiceToGist(serviceData, config)
-    return { ok: true, gistId }
-  } catch (e) {
-    return { ok: false, error: e.message }
-  }
-})
-
-// Pull service from GitHub Gist
-ipcMain.handle('service:pull', async () => {
-  try {
-    const config = loadConfig()
-    const data = await pullServiceFromGist(config)
-    if (!data) return { ok: false, error: 'No cloud data found' }
-    // Also save locally (atomic write)
-    const tmp = SERVICE_FILE + '.tmp'
-    fs.writeFileSync(tmp, JSON.stringify(data, null, 2))
-    fs.renameSync(tmp, SERVICE_FILE)
-    return { ok: true, data }
-  } catch (e) {
-    return { ok: false, error: e.message }
-  }
-})
-
 // Config (GitHub token etc.)
 ipcMain.handle('config:get', () => {
   const cfg = loadConfig()
@@ -708,6 +802,7 @@ ipcMain.handle('updater:install', () => {
 // ─── App lifecycle ────────────────────────────────────────────────────────────
 
 app.whenReady().then(() => {
+  createSplash()
   createOperatorWindow()
   setupAutoUpdater()
   // Restore watch folder from prefs

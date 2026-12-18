@@ -1,6 +1,6 @@
 {
   "name": "declare",
-  "version": "1.4.12",
+  "version": "1.4.13",
   "description": "Church presentation software — Declare",
   "main": "electron/main.js",
   "scripts": {
@@ -51,6 +51,7 @@
       "private": false
     },
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -61,6 +62,9 @@
       ]
     },
     "nsis": {
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
       "oneClick": true,
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,

@@ -100,8 +100,6 @@ export default function ChecklistPanel({ section, title }) {
       <!DOCTYPE html><html><head>
       <title>Declare — ${title}</title>
       <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         
         body { 

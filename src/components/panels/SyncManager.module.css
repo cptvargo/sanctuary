@@ -239,3 +239,54 @@
   white-space: nowrap;
   flex: 1;
 }
+/* Sync status tones and dialogs (automatic song-list sync) */
+.syncBtn.muted {
+  color: var(--text-dim);
+  border-color: var(--border-mid);
+}
+
+.dialogBtns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dialogBtn {
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-mid);
+  background: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-family: var(--font-ui);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.dialogBtn:hover { background: var(--bg-hover); color: var(--text-primary, #fff); }
+
+.dialogBtn.primary {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #111111;
+  font-weight: 600;
+}
+
+.dialogBtn.primary:hover { background: #e0e0e0; }
+
+.backupList { display: flex; flex-direction: column; gap: 6px; }
+
+.backupRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-dim, var(--border-mid));
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.backupBtns { display: flex; gap: 6px; }

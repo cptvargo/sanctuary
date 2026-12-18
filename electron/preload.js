@@ -47,12 +47,19 @@ contextBridge.exposeInMainWorld('sanctuary', {
   // Service data sync
   saveService:         (data) => ipcRenderer.invoke('service:save', data),
   loadService:         ()     => ipcRenderer.invoke('service:load'),
-  pushService:         (data) => ipcRenderer.invoke('service:push', data),
-  pullService:         ()     => ipcRenderer.invoke('service:pull'),
   saveRotationImages:  (json) => ipcRenderer.invoke('service:saveRotationImages', json),
   loadRotationImages:  ()     => ipcRenderer.invoke('service:loadRotationImages'),
   saveSongLibrary:     (json) => ipcRenderer.invoke('service:saveSongLibrary', json),
   loadSongLibrary:     ()     => ipcRenderer.invoke('service:loadSongLibrary'),
+
+  // Cloud sync of the worship song list and song library (GitHub Gist)
+  setlistFetch:        (opts) => ipcRenderer.invoke('setlist:fetch', opts),
+  setlistPush:         (opts) => ipcRenderer.invoke('setlist:push', opts),
+  setlistCheck:        ()     => ipcRenderer.invoke('setlist:check'),
+  setlistBackup:       (opts) => ipcRenderer.invoke('setlist:backup', opts),
+  setlistListBackups:  ()     => ipcRenderer.invoke('setlist:listBackups'),
+  setlistReadBackup:   (name) => ipcRenderer.invoke('setlist:readBackup', name),
+  setlistBackupServiceFile: () => ipcRenderer.invoke('setlist:backupServiceFile'),
 
   // Config
   getConfig: ()    => ipcRenderer.invoke('config:get'),
@@ -65,6 +72,9 @@ contextBridge.exposeInMainWorld('sanctuary', {
   onUpdateNotAvailable: (cb) => ipcRenderer.on('update:not-available', (_, v) => cb(v)),
   onUpdateError:        (cb) => ipcRenderer.on('update:error', (_, msg) => cb(msg)),
   installUpdate:        ()   => ipcRenderer.invoke('updater:install'),
+
+  // True only in the automated end-to-end test
+  isTestRun: () => process.env.DECLARE_E2E === '1',
 
   // Detect projector window
   isProjector: () => {

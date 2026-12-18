@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  @font-face { font-family: 'Montserrat'; font-weight: 100 800; src: url('./montserrat.woff2') format('woff2'); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+  body { display: flex; align-items: center; justify-content: center; transition: opacity 0.25s ease; }
+  body.out { opacity: 0; }
+
+  /* Same look as the app icon: blue-to-violet gradient, soft glow top-left, white D. */
+  .card {
+    position: relative; width: 400px; height: 580px; border-radius: 26px; overflow: hidden;
+    background: linear-gradient(155deg, #1d6bff 0%, #4a3fe0 52%, #8a2fe6 100%);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 18px 60px rgba(8, 4, 50, 0.6);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px;
+    font-family: 'Montserrat', 'Segoe UI', sans-serif;
+  }
+  .card::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 28% 10%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 62%);
+  }
+  .card::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 80% 95%, rgba(20, 8, 90, 0.45) 0%, rgba(20, 8, 90, 0) 60%);
+  }
+  .mark { position: relative; z-index: 1; width: 210px; height: auto; filter: drop-shadow(0 12px 22px rgba(10, 5, 60, 0.55)); animation: rise 0.9s ease-out both; }
+  .name { position: relative; z-index: 1; color: #ffffff; font-weight: 600; font-size: 19px; letter-spacing: 0.62em; padding-left: 0.62em; text-shadow: 0 3px 16px rgba(10, 5, 60, 0.45); animation: rise 0.9s ease-out 0.25s both; }
+  .bar { position: absolute; z-index: 1; bottom: 56px; left: 50%; margin-left: -75px; width: 150px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); overflow: hidden; animation: rise 0.9s ease-out 0.4s both; }
+  .bar::before { content: ''; display: block; width: 45%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, transparent, #ffffff, transparent); animation: slide 1.5s ease-in-out infinite; }
+  .ver { position: absolute; z-index: 1; bottom: 16px; right: 20px; color: rgba(255, 255, 255, 0.55); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; }
+
+  /* Optional: if a picture named splash-art.jpg is added next to this file, it fills the card instead
+     and only the loading line and version are drawn on top. */
+  .card.art { background: #070b1c url('./splash-art.jpg') center / cover no-repeat; }
+  .card.art::before, .card.art::after, .card.art .mark, .card.art .name { display: none; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slide { from { transform: translateX(-120%); } to { transform: translateX(260%); } }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="mark" src="./d-mark.png" alt="">
+    <div class="name">DECLARE</div>
+    <div class="bar"></div>
+    <div class="ver" id="ver"></div>
+  </div>
+  <script>
+    var q = new URLSearchParams(location.search)
+    var v = q.get('v')
+    if (v) document.getElementById('ver').textContent = 'v' + v
+    if (q.get('art') === '1') document.querySelector('.card').classList.add('art')
+  </script>
+</body>
+</html>
