@@ -33,6 +33,11 @@ export function cyrb53(str, seed = 0) {
 
 export const hashOf = (value) => cyrb53(JSON.stringify(value))
 
+// ── Damaged text ────────────────────────────────────────────────────────────
+// U+FFFD is what a broken download leaves behind in place of a character. Real lyrics never contain it,
+// so any song with it is treated as damaged: never saved to the cloud, never trusted from the cloud.
+export const hasDamagedText = (value) => JSON.stringify(value ?? '').includes('\uFFFD')
+
 // ── Serializing ─────────────────────────────────────────────────────────────
 const isDataUrl = (v) => typeof v === 'string' && v.startsWith('data:')
 
@@ -238,6 +243,7 @@ export function decideSetlist({ cloud, local, base, isLive }) {
 
 // ── Library (add-only) ──────────────────────────────────────────────────────
 const librarySongHash = (song) => hashOf(song.slides)
+const damaged = (song) => hasDamagedText(song.slides)
 
 // local, cloud: arrays of { name, slides } (serialized). base: { [nameKey]: hash } from the last sync.
 // Never deletes. If a song was changed on both computers, the cloud version takes the name here and this
@@ -259,15 +265,28 @@ export function planLibrary({ local, cloud, base }) {
     const c = C.get(key)
     const b = base ? base[key] : undefined
     if (!l) {
-      addToLocal.push(c.song)
+      if (!damaged(c.song)) addToLocal.push(c.song) // never bring a damaged song in
       merged.push(c.song)
       newBase[key] = c.h
     } else if (!c) {
-      merged.push(l.song)
+      if (!damaged(l.song)) {
+        merged.push(l.song)
+        pushNeeded = true
+      } // a damaged song is never sent to the cloud
       newBase[key] = l.h
-      pushNeeded = true
     } else if (l.h === c.h) {
       merged.push(c.song)
+      newBase[key] = c.h
+    } else if (damaged(l.song) && !damaged(c.song)) {
+      replaceLocal.push(c.song) // heal this computer from the clean cloud copy
+      merged.push(c.song)
+      newBase[key] = c.h
+    } else if (damaged(c.song) && !damaged(l.song)) {
+      merged.push(l.song) // repair the cloud from this computer's clean copy
+      newBase[key] = l.h
+      pushNeeded = true
+    } else if (damaged(c.song) && damaged(l.song)) {
+      merged.push(c.song) // both damaged: leave it alone
       newBase[key] = c.h
     } else if (b === l.h) {
       replaceLocal.push(c.song) // unchanged here, changed elsewhere: take the newer one

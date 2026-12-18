@@ -18,7 +18,7 @@ class GistError extends Error {
 
 const NETWORK_CODES = new Set(['ENOTFOUND', 'ECONNREFUSED', 'ECONNRESET', 'EAI_AGAIN', 'ENETUNREACH', 'ETIMEDOUT', 'EHOSTUNREACH', 'ECONNABORTED'])
 
-function requestOnce({ method = 'GET', host = 'api.github.com', path, token, body, etag, timeoutMs = 15000 }) {
+function requestOnce({ method = 'GET', host = 'api.github.com', path, token, body, etag, timeoutMs = 15000, transport = https, port }) {
   return new Promise((resolve, reject) => {
     const data = body ? JSON.stringify(body) : null
     const headers = {
@@ -28,7 +28,10 @@ function requestOnce({ method = 'GET', host = 'api.github.com', path, token, bod
       ...(etag ? { 'If-None-Match': etag } : {}),
       ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}),
     }
-    const req = https.request({ hostname: host, path, method, headers }, (res) => {
+    const req = transport.request({ hostname: host, ...(port ? { port } : {}), path, method, headers }, (res) => {
+      // Decode as UTF-8 properly. Appending raw chunks would garble any multi-byte character
+      // (a curly apostrophe, an accent) that happens to straddle two network chunks.
+      res.setEncoding('utf8')
       let raw = ''
       res.on('data', (c) => (raw += c))
       res.on('end', () => {
@@ -161,4 +164,4 @@ async function deleteGist({ token, gistId }) {
   if (res.status !== 204) throw httpError(res, 'The Gist')
 }
 
-module.exports = { SETLIST_FILE, LIBRARY_FILE, GistError, findGist, fetchState, pushState, checkToken, deleteGist }
+module.exports = { _request: request, SETLIST_FILE, LIBRARY_FILE, GistError, findGist, fetchState, pushState, checkToken, deleteGist }

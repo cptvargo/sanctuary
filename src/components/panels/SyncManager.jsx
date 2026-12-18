@@ -8,6 +8,7 @@ import {
   serializeLibrary,
   validateSetlist,
   validateLibrary,
+  hasDamagedText,
   applySetlist,
   placeSongs,
   decideSetlist,
@@ -158,6 +159,7 @@ function fail(res) {
 // Replace the song items with the cloud list. A backup is saved first; if that fails nothing changes.
 async function applyCloudList(cloudSetlist, st) {
   const api = window.sanctuary;
+  if (hasDamagedText(cloudSetlist.songs)) throw new Error("The cloud list has damaged characters, so it was not loaded.");
   const state = useSanctuaryStore.getState();
   const localSongItems = state.serviceOrder.filter((i) => i.kind === "song");
   if (localSongItems.length) {
@@ -243,12 +245,23 @@ export async function runSync(reason = "poll") {
 
     // 2) Song list.
     const isLive = useSyncLive();
-    const decision = decideSetlist({
+    let decision = decideSetlist({
       cloud: cloudMeta,
       local: { hash: snap.hash, count: snap.count },
       base: st.base,
       isLive,
     });
+    // Damaged text is never loaded from, or saved to, the cloud.
+    const cloudDamaged = Boolean(cloudSetlist) && hasDamagedText(cloudSetlist.songs);
+    const localDamaged = hasDamagedText(snap.songs);
+    if (cloudDamaged) {
+      decision =
+        !localDamaged && snap.count > 0
+          ? { action: "push", reason: "repairing a damaged cloud copy from this computer" }
+          : { action: "none", reason: "damaged cloud list, nothing changed" };
+    } else if (localDamaged && decision.action === "push") {
+      decision = { action: "none", reason: "damaged characters on this computer, not saved" };
+    }
     let setlistFile = null;
     let expectRev;
     let message = "";
@@ -280,6 +293,8 @@ export async function runSync(reason = "poll") {
       message = "A newer list is ready. It will load when you go off live.";
     } else if (/empty/.test(decision.reason)) {
       message = "Your list is empty, so it was not saved over the cloud list.";
+    } else if (/damaged/.test(decision.reason)) {
+      message = "Some lyrics contain damaged characters, so nothing was changed. Retype that character.";
     }
 
     // 3) Save to the cloud (list and/or library) in one write.

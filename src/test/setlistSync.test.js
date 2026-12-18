@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { makeSong, makeSlide } from '../store/sanctuaryStore'
 import {
   serializeSongs, serializeLibrary, validateSetlist, validateLibrary, applySetlist, placeSongs,
-  decideSetlist, planLibrary, applyLibraryPlan, hashOf, nameKey, MAX_SONGS,
+  decideSetlist, planLibrary, applyLibraryPlan, hashOf, nameKey, MAX_SONGS, hasDamagedText,
 } from '../utils/setlistSync'
 
 const lyric = (section, lines, extra = {}) => makeSlide('lyrics', { name: section, section, lines, ...extra })
@@ -280,6 +280,48 @@ describe('library sync is add-only', () => {
   it('uses a case-insensitive name', () => {
     expect(nameKey('  Goodness Of God ')).toBe('goodness of god')
     const plan = planLibrary({ local: [s('goodness of god', 'a')], cloud: [s('Goodness Of God', 'a')], base: {} })
+    expect(plan.addToLocal).toEqual([])
+  })
+})
+
+describe('damaged text (U+FFFD) is never trusted or sent', () => {
+  const s = (name, ...lines) => ({ name, slides: [{ section: 'V', name: 'V', lines }] })
+  const names = (arr) => arr.map((x) => x.name).sort()
+  const BAD = 'I\uFFFD\uFFFD\uFFFDm clean'
+
+  it('detects damaged characters', () => {
+    expect(hasDamagedText(s('A', BAD))).toBe(true)
+    expect(hasDamagedText(s('A', 'I’m clean'))).toBe(false)
+  })
+
+  it('never brings a damaged cloud song into this computer, and keeps it in the cloud', () => {
+    const plan = planLibrary({ local: [], cloud: [s('Bad', BAD), s('Good', 'ok')], base: {} })
+    expect(names(plan.addToLocal)).toEqual(['Good'])
+    expect(names(plan.merged)).toEqual(['Bad', 'Good'])
+  })
+
+  it('never sends a damaged local-only song to the cloud', () => {
+    const plan = planLibrary({ local: [s('Bad', BAD), s('Good', 'ok')], cloud: [], base: {} })
+    expect(names(plan.merged)).toEqual(['Good'])
+  })
+
+  it('heals a damaged local song from the clean cloud copy', () => {
+    const plan = planLibrary({ local: [s('A', BAD)], cloud: [s('A', 'I’m clean')], base: {} })
+    expect(plan.replaceLocal).toHaveLength(1)
+    expect(plan.replaceLocal[0].slides[0].lines).toEqual(['I’m clean'])
+    expect(plan.addToLocal).toEqual([]) // no confusing extra copy
+  })
+
+  it('repairs a damaged cloud song from this computer\'s clean copy', () => {
+    const plan = planLibrary({ local: [s('A', 'I’m clean')], cloud: [s('A', BAD)], base: {} })
+    expect(plan.replaceLocal).toEqual([])
+    expect(plan.pushNeeded).toBe(true)
+    expect(plan.merged.find((x) => x.name === 'A').slides[0].lines).toEqual(['I’m clean'])
+  })
+
+  it('leaves it alone when both copies are damaged', () => {
+    const plan = planLibrary({ local: [s('A', BAD)], cloud: [s('A', BAD + '!')], base: {} })
+    expect(plan.replaceLocal).toEqual([])
     expect(plan.addToLocal).toEqual([])
   })
 })

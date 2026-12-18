@@ -97,6 +97,7 @@ function requireToken() {
 async function resolveGistId(token) {
   const cfg = loadConfig()
   if (cfg.setlistGistId) return cfg.setlistGistId
+  if (process.env.DECLARE_E2E === '1') return null // the automated test never searches the account
   const found = await gistApi.findGist(token)
   if (found) saveConfig({ ...loadConfig(), setlistGistId: found })
   return found
@@ -109,7 +110,8 @@ ipcMain.handle('setlist:fetch', (event, { etag } = {}) => withGist(async () => {
   try {
     return await gistApi.fetchState({ token, gistId, etag })
   } catch (err) {
-    if (err.code !== 'notfound') throw err
+    // In the automated test the Gist is pinned; never go searching the account for another one.
+    if (err.code !== 'notfound' || process.env.DECLARE_E2E === '1') throw err
     // The remembered Gist is gone. Make sure it is not a token problem before forgetting it.
     await gistApi.checkToken(token)
     const again = await gistApi.findGist(token)
