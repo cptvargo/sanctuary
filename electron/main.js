@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, screen } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, screen, Menu } = require('electron')
 const { autoUpdater } = require('electron-updater')
 const path = require('path')
 const fs = require('fs')
@@ -278,7 +278,13 @@ function createOperatorWindow() {
     title: 'Declare',
     icon: APP_ICON,
     show: false,
-    backgroundColor: '#111318',
+    backgroundColor: '#0d0f14',
+    // Premium look: no Windows title bar. The app's own top bar acts as the
+    // title bar; Windows still draws the minimize/maximize/close buttons
+    // (colored to match), so snapping and resizing work as normal.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#0d0f14', symbolColor: '#c0c8dc', height: 46 },
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -804,6 +810,10 @@ ipcMain.handle('updater:install', () => {
 // ─── App lifecycle ────────────────────────────────────────────────────────────
 
 app.whenReady().then(() => {
+  // No menu bar at all (File/Edit/View...). Also means Alt can't pop it up and
+  // Ctrl+R / Ctrl+W can't reload or close the window by accident mid-service.
+  // Copy/paste inside text boxes still works.
+  Menu.setApplicationMenu(null)
   createSplash()
   createOperatorWindow()
   setupAutoUpdater()

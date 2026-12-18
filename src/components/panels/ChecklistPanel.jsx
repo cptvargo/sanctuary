@@ -307,14 +307,58 @@ export default function ChecklistPanel({ section, title }) {
           margin-bottom: 4px;
         }
         
+        /* ── Branded look (reads fine in black & white too) ── */
+        body { padding: 0; }
+        .banner {
+          display: flex; align-items: center; justify-content: space-between;
+          padding: 18px 24px; border-radius: 12px; color: #fff; margin-bottom: 14px;
+          background: linear-gradient(120deg, #1d6bff 0%, #4a3fe0 55%, #8a2fe6 100%);
+        }
+        .banner .logo-placeholder {
+          border: none; background: rgba(255,255,255,0.18); color: #fff;
+          width: 46px; height: 46px; border-radius: 12px; font-size: 24px;
+        }
+        .banner .logo { background: #fff; border-radius: 10px; padding: 4px; }
+        .banner .brand-name { font-size: 24px; letter-spacing: 0.14em; text-transform: uppercase; }
+        .banner .church-name { color: rgba(255,255,255,0.8); }
+        .banner-title {
+          font-size: 17px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+          padding: 7px 16px; border: 1.5px solid rgba(255,255,255,0.7); border-radius: 999px;
+        }
+        .meta-strip {
+          display: flex; gap: 14px; margin-bottom: 16px;
+        }
+        .meta-field {
+          flex: 1; display: flex; flex-direction: column; gap: 3px;
+          padding: 8px 12px; border: 1px solid #d8d6f0; border-radius: 8px; background: #f7f6ff;
+        }
+        .meta-field .meta-value { border: none; min-width: 0; padding: 0; font-weight: 700; font-size: 13px; }
+        .bar { height: 5px; border-radius: 3px; background: #dcd9f5; overflow: hidden; margin-top: 2px; }
+        .bar-fill { display: block; height: 100%; background: linear-gradient(90deg, #1d6bff, #8a2fe6); }
+        table { border: 1px solid #cfcbea; border-radius: 8px; }
+        .category-header {
+          background: #efedff !important; color: #3a2fb0; border-left: 5px solid #4a3fe0;
+          border-top: 1px solid #cfcbea; border-bottom: 1px solid #cfcbea;
+        }
+        .checkbox { border: 1.8px solid #4a3fe0; border-radius: 4px; width: 15px; height: 15px; }
+        .item-cell, .status-cell { border-bottom: 1px solid #e6e4f5; }
+        .notes-label { color: #3a2fb0; }
+        .footer { border-top: 2px solid #4a3fe0; }
+
+        /* Page breaks: never slice a row or leave a heading stranded */
+        @page { margin: 12mm; }
+        tr, .banner, .meta-strip, .notes-section, .footer { break-inside: avoid; page-break-inside: avoid; }
+        .category-header { break-after: avoid; page-break-after: avoid; }
+        .logo { max-width: 50px; max-height: 50px; }
+
         @media print {
-          body { padding: 20px; }
+          body { padding: 8px 12px; }
           .title-bar { -webkit-print-color-adjust: exact; background: #111 !important; color: #fff !important; }
           .category-header { -webkit-print-color-adjust: exact; background: #eee !important; }
         }
       </style>
       </head><body>
-      <div class="header">
+      <div class="banner">
         <div class="logo-section">
           ${logoDataUrl ? `<img src="${logoDataUrl}" class="logo" />` : '<div class="logo-placeholder">D</div>'}
           <div class="brand-info">
@@ -322,21 +366,17 @@ export default function ChecklistPanel({ section, title }) {
             <div class="church-name">The Floodgates Church</div>
           </div>
         </div>
-        <div class="meta-section">
-          <div class="meta-row">
-            <span class="meta-label">Date:</span>
-            <span class="meta-value">${date}</span>
-          </div>
-          <div class="meta-row">
-            <span class="meta-label">Name:</span>
-            <span class="meta-value">${tech}</span>
-          </div>
-        </div>
+        <div class="banner-title">${title}</div>
       </div>
-      
-      <div class="title-bar">
-        <div class="title">${title}</div>
-        <div class="progress">${doneCount} of ${items.length} completed</div>
+
+      <div class="meta-strip">
+        <div class="meta-field"><span class="meta-label">Date</span><span class="meta-value">${date}</span></div>
+        <div class="meta-field"><span class="meta-label">Name</span><span class="meta-value">${tech}</span></div>
+        <div class="meta-field meta-progress">
+          <span class="meta-label">Progress</span>
+          <span class="meta-value">${doneCount} of ${items.length} done</span>
+          <span class="bar"><span class="bar-fill" style="width:${items.length ? Math.round((doneCount / items.length) * 100) : 0}%"></span></span>
+        </div>
       </div>
       
       <table>
@@ -360,7 +400,19 @@ export default function ChecklistPanel({ section, title }) {
     const win = window.open("", "_blank");
     win.document.write(html);
     win.document.close();
-    win.print();
+    // Wait until the page, logo and fonts are fully laid out; printing the
+    // instant the page is written can capture a half-built first page.
+    const imgs = Array.from(win.document.images || []);
+    Promise.all(
+      imgs.map((im) =>
+        im.complete
+          ? Promise.resolve()
+          : new Promise((r) => { im.onload = im.onerror = r; }),
+      ),
+    )
+      .then(() => (win.document.fonts ? win.document.fonts.ready : null))
+      .catch(() => {})
+      .then(() => setTimeout(() => win.print(), 400));
   };
 
   return (
